@@ -4,6 +4,8 @@
 
 #include "nvtestfilter.h"
 
+#include <iostream>
+#include <stdexcept>
 #include <opencv2/core/cuda.hpp>
 #include <opencv2/cudaimgproc.hpp>
 #include "nvbufsurface.h"
@@ -110,6 +112,7 @@ static GstFlowReturn gst_nv_test_filter_transform(GstBaseTransform *base, GstBuf
     GstMapInfo in_map_info, out_map_info;
     NvBufSurface *in_surface = NULL, *out_surface = NULL;
     cudaError_t cuda_err;
+    GstFlowReturn ret = GST_FLOW_OK;
 
     // 入力バッファと出力バッファを両方マッピング
     if (!gst_buffer_map(inbuf, &in_map_info, GST_MAP_READ) || !gst_buffer_map(outbuf, &out_map_info, GST_MAP_WRITE)) {
@@ -128,18 +131,17 @@ static GstFlowReturn gst_nv_test_filter_transform(GstBaseTransform *base, GstBuf
 
         // 入力 (BGRx) の GpuMat を作成
         cv::cuda::GpuMat src_gpu(
-            GST_VIDEO_INFO_HEIGHT(&filter->video_info),
-            GST_VIDEO_INFO_WIDTH(&filter->video_info),
+            in_surface->surfaceList[0].height,
+            in_surface->surfaceList[0].width,
             CV_8UC4,
             in_surface->surfaceList[0].dataPtr,
             in_surface->surfaceList[0].planeParams.pitch[0]
         );
 
-        // 出力 (GRAY8) の GpuMat を作成
         cv::cuda::GpuMat dst_gpu(
-            GST_VIDEO_INFO_HEIGHT(&filter->video_info),
-            GST_VIDEO_INFO_WIDTH(&filter->video_info),
-            CV_8UC1, // GRAY8 は 1 チャンネル
+            out_surface->surfaceList[0].height,
+            out_surface->surfaceList[0].width,
+            CV_8UC1,
             out_surface->surfaceList[0].dataPtr,
             out_surface->surfaceList[0].planeParams.pitch[0]
         );
@@ -150,21 +152,19 @@ static GstFlowReturn gst_nv_test_filter_transform(GstBaseTransform *base, GstBuf
         cuda_err = cudaStreamSynchronize(0); // デフォルトストリームを同期
         if (cuda_err != cudaSuccess) {
             GST_ERROR_OBJECT(filter, "CUDA stream sync failed: %s", cudaGetErrorString(cuda_err));
+            throw std::runtime_error("CUDA stream sync failed");
         }
-    } catch (const cv::Exception& ex) {
-        GST_ERROR_OBJECT(filter, "OpenCV exception: %s", ex.what());
     }
     catch (const std::exception& ex) {
-        GST_ERROR_OBJECT(filter, "Standard exception: %s", ex.what());
-    } catch (...) {
-        GST_ERROR_OBJECT(filter, "Unknown exception occurred");
+        GST_ERROR_OBJECT(filter, "Exception caught: %s", ex.what());
+        ret = GST_FLOW_ERROR;
     }
 
     // マッピング解除
     gst_buffer_unmap(inbuf, &in_map_info);
     gst_buffer_unmap(outbuf, &out_map_info);
 
-    return GST_FLOW_OK;
+    return ret;
 }
 
 static GstCaps* gst_nv_test_filter_transform_caps(GstBaseTransform * base,
