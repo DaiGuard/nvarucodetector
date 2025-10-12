@@ -9,9 +9,17 @@ set(CMAKE_CXX_STANDARD_REQUIRED True)
 
 # ライブラリを検索
 find_package(PkgConfig REQUIRED)
-pkg_check_modules(GST REQUIRED gstreamer-1.0 gstreamer-app-1.0)
+pkg_check_modules(GST REQUIRED
+    gstreamer-1.0
+    gstreamer-base-1.0
+    gstreamer-video-1.0
+    gstreamer-app-1.0)
 find_package(OpenCV REQUIRED) # CMake標準の方法でOpenCVを検索
-include_directories()
+find_package(CUDA REQUIRED)
+
+# Jetson Multimedia API のインクルードパス
+set(JETSON_MULTIMEDIA_API_INCLUDE_DIR "/usr/src/jetson_multimedia_api/include")
+
 
 # 実行可能ファイルの作成
 add_executable(rtc_pub
@@ -22,20 +30,50 @@ add_library(testfilter MODULE
     src/testfilter/testfilter.cpp
     src/testfilter/testfilter.h)
 
-# 実行可能ファイルにライブラリをリンク
+add_library(nvtestfilter MODULE 
+    src/nvtestfilter/nvtestfilter.cpp
+    src/nvtestfilter/nvtestfilter.h)
+
+
+target_include_directories(
+    rtc_pub
+    PRIVATE
+    ${GST_INCLUDE_DIRS}
+    ${OpenCV_INCLUDE_DIRS}
+)
+
 target_link_libraries(
     rtc_pub
+    PRIVATE
     ${GST_LIBRARIES}
-    ${OpenCV_LIBS}) # 変数を ${OpenCV_LIBS} に変更
+    ${OpenCV_LIBS}
+)
 
-# プラグインにライブラリをリンク
+target_include_directories(
+    testfilter
+    PRIVATE
+    ${GST_INCLUDE_DIRS}
+)
+
 target_link_libraries(
     testfilter
+    PRIVATE
     ${GST_LIBRARIES}
 )
 
-# ソースファイルのディレクトリ
-include_directories(
+target_include_directories(
+    nvtestfilter
+    PRIVATE
     ${GST_INCLUDE_DIRS}
-    ${OpenCV_INCLUDE_DIRS} # 変数を ${OpenCV_INCLUDE_DIRS} に変更
+    ${OpenCV_INCLUDE_DIRS}
+    ${CUDA_INCLUDE_DIRS}
+    ${JETSON_MULTIMEDIA_API_INCLUDE_DIR}
+)
+
+target_link_libraries(
+    nvtestfilter
+    PRIVATE
+    ${GST_LIBRARIES}
+    ${OpenCV_LIBS}
+    ${CUDA_LIBRARIES}
 )

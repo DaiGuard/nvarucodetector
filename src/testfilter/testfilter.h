@@ -13,7 +13,7 @@ G_DECLARE_FINAL_TYPE(GstTestFilter, gst_test_filter, GST, TEST_FILTER, GstBaseTr
 // エレメントのインスタンス構造体
 struct _GstTestFilter {
     GstBaseTransform parent;
-
+    
     // ここにエレメント固有のプロパティや変数を追加できます
 };
 
