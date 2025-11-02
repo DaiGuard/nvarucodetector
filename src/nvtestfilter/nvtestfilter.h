@@ -19,12 +19,13 @@ G_DECLARE_FINAL_TYPE(
 struct _GstNvTestFilter {
     GstBaseTransform parent;
     GstVideoInfo video_info;
+    // GstVideoInfo out_video_info; // ★★★ 不要なので削除 ★★★
 };
 
-// エレメントのクラス構造体 (GObjectのvtableのようなもの)
-struct _GstNvTestFilterClass {
-    GstBaseTransformClass parent_class;
-};
+// // エレメントのクラス構造体 (GObjectのvtableのようなもの)
+// struct _GstNvTestFilterClass {
+//     GstBaseTransformClass parent_class;
+// };
 
 G_END_DECLS
 

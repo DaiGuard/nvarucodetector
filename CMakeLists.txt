@@ -10,16 +10,18 @@ set(CMAKE_CXX_STANDARD_REQUIRED True)
 # ライブラリを検索
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(GST REQUIRED
-    gstreamer-1.0
-    gstreamer-base-1.0
-    gstreamer-video-1.0
-    gstreamer-app-1.0)
+    gstreamer-1.0>=1.20
+    gstreamer-base-1.0>=1.20
+    gstreamer-video-1.0>=1.20
+    gstreamer-app-1.0>=1.20
+    gstreamer-plugins-base-1.0>=1.20
+    gstreamer-allocators-1.0>=1.20)
 find_package(OpenCV REQUIRED) # CMake標準の方法でOpenCVを検索
 find_package(CUDA REQUIRED)
 
 # Jetson Multimedia API のインクルードパス
 set(JETSON_MULTIMEDIA_API_INCLUDE_DIR "/usr/src/jetson_multimedia_api/include")
-
+set(JETSON_MULTIMEDIA_API_LIB_DIR "/usr/lib/aarch64-linux-gnu/tegra")
 
 # 実行可能ファイルの作成
 add_executable(rtc_pub
@@ -70,10 +72,25 @@ target_include_directories(
     ${JETSON_MULTIMEDIA_API_INCLUDE_DIR}
 )
 
+# ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
+# 修正：NVIDIAのGStreamerプラグインが格納されているディレクトリを
+# ライブラリの検索パスとして明示的に追加します。
+target_link_directories(nvtestfilter PRIVATE /usr/lib/aarch64-linux-gnu/gstreamer-1.0/)
+# ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
+
 target_link_libraries(
     nvtestfilter
     PRIVATE
     ${GST_LIBRARIES}
     ${OpenCV_LIBS}
     ${CUDA_LIBRARIES}
+    nvbufsurface
+    # ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
+    # 修正：フルパスではなく、ライブラリ名でリンクします。
+    # 上記の target_link_directories で指定したパスからこのライブラリが検索されます。
+    gstnvvideo4linux2
+    # ★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★★
 )
+
+# Install the plugin
+install(TARGETS nvtestfilter DESTINATION lib/gstreamer-1.0)
