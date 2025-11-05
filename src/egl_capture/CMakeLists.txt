@@ -9,17 +9,32 @@ set(JETSON_MULTIMEDIA_API_INCLUDE_DIR
 set(JETSON_MULTIMEDIA_API_LIB_DIR
     "/usr/lib/aarch64-linux-gnu/tegra")
 
-find_library(Argus_LIB
-    NAMES nvargus
-    PATHS ${JETSON_MULTIMEDIA_API_LIB_DIR})
+# find_package(CUDAToolkit REQUIRED)
+find_package(OpenCV REQUIRED)
+
+# find_library(Argus_LIB
+#     NAMES nvargus
+#     PATHS ${JETSON_MULTIMEDIA_API_LIB_DIR})
 
 add_executable(egl_capture
     main.cpp)
 
 target_include_directories(egl_capture PRIVATE
-    ${JETSON_MULTIMEDIA_API_INCLUDE_DIR})
+    ${JETSON_MULTIMEDIA_API_INCLUDE_DIR}
+    ${CUDA_INCLUDE_DIRS}    
+    ${OpenCV_INCLUDE_DIRS})
+
+target_link_directories(egl_capture PRIVATE
+    ${JETSON_MULTIMEDIA_API_LIB_DIR}
+    "/usr/local/cuda-12.6/targets/aarch64-linux/lib")
 
 target_link_libraries(egl_capture PRIVATE
-    ${Argus_LIB})
+    nvargus
+    ${OpenCV_LIBS}
+    cuda
+    EGL
+    nppisu
+    nppig
+    nppicc)
 
 
